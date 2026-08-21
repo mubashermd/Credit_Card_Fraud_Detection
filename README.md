@@ -163,3 +163,5 @@ This overwrites the old model, scaler, and metadata in `artifacts/`. Restart Str
 | `Dataset not found` | Confirm that `creditcard.csv` is in the same folder as `train_model.py`. |
 | CSV upload error about missing columns | Ensure the uploaded file includes `Time`, every `V1`–`V28` column, and `Amount`. |
 | Port 8501 is already in use | Run `streamlit run app.py --server.port 8502` and open the URL displayed in Command Prompt. |
+
+This project gives clarity regarding model training in ANN
