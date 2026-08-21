@@ -1,0 +1,16 @@
+# Python environments and caches
+env/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Generated machine-learning artifacts
+artifacts/
+
+# Local data files (large and/or sensitive)
+*.csv
+
+# Streamlit and editor settings
+.streamlit/secrets.toml
+.vscode/
+.idea/
