@@ -1,167 +1,175 @@
-# Credit Card Fraud Detection with ANN and Streamlit
+# Credit Card Fraud Detection
 
-This project trains an Artificial Neural Network (ANN) to classify credit-card transactions as **legitimate** or **potential fraud**. It uses the supplied `creditcard.csv` dataset and provides a Streamlit web interface for single and batch predictions.
+An end-to-end machine-learning application that identifies potentially fraudulent credit-card transactions with an Artificial Neural Network (ANN). The project trains on the supplied anonymized transaction data and provides a Streamlit dashboard for single-transaction and batch CSV predictions.
 
-> This application is a machine-learning demonstration. Its output should not be the sole basis for a real financial decision.
+> **Important:** This is a demonstration project. Predictions must not be the only basis for financial, compliance, or customer-impacting decisions.
 
-## Project workflow
+## Problem statement
+
+Credit-card fraud is a rare but costly event. This makes it difficult to build a useful detector: a model can achieve high accuracy simply by predicting every transaction as legitimate. This project addresses that class imbalance by applying SMOTE to the training set and selecting a decision threshold using validation-set F1 score.
+
+The objective is to estimate the probability that an anonymized transaction is fraudulent and classify it as **Potential fraud** or **Legitimate**.
+
+## Architecture
 
 ```text
 creditcard.csv
       |
       v
-train_model.py
-  - split data
-  - scale features
-  - balance training data with SMOTE
-  - train ANN
-  - choose prediction threshold
+Training pipeline (train_model.py)
+  - stratified train / validation / test split
+  - StandardScaler fit on training data
+  - SMOTE on training data only
+  - ANN training with early stopping
+  - validation-set F1 threshold selection
       |
       v
-artifacts/ (saved model, scaler, metadata)
+artifacts/
+  - fraud_detector.keras
+  - scaler.joblib
+  - metadata.json
       |
       v
-app.py (Streamlit frontend)
-  - receive a manual transaction or CSV upload
-  - apply saved scaler
-  - use saved ANN model
-  - display/download predictions
+Streamlit application (app.py)
+  - single transaction form
+  - batch CSV upload
+  - probability, classification, CSV download
 ```
 
-## Files and folders
+## Tech stack
 
-| File / folder | Purpose |
+| Area | Technologies |
 | --- | --- |
-| `creditcard.csv` | The provided training dataset. It must remain in the project folder. |
-| `Credit_Card_Fraud_Detection.ipynb` | Your original exploratory notebook and ANN work. It is not changed by this implementation. |
-| `train_model.py` | Loads the dataset, prepares data, trains the ANN, evaluates it, and saves the required prediction files. |
-| `app.py` | The Streamlit web application. It loads the saved files and produces predictions. |
-| `requirements.txt` | List of Python packages required by the project. |
-| `artifacts/` | Created after training. Contains the trained ANN model and its preprocessing information. |
+| Language | Python |
+| Data processing | pandas, NumPy |
+| Machine learning | TensorFlow/Keras, scikit-learn, imbalanced-learn |
+| Imbalance handling | SMOTE |
+| Model persistence | Keras `.keras`, joblib, JSON |
+| Web interface | Streamlit |
 
-## Dataset used
+## Features
 
-The model is trained directly from the supplied file: `creditcard.csv`.
+- ANN-based binary classification for credit-card fraud detection.
+- Stratified data splits to preserve the rare-fraud distribution.
+- Leakage-aware preprocessing: the scaler is fit only on training data.
+- SMOTE oversampling applied only to the training set.
+- Early stopping monitored on validation recall.
+- Validation-driven fraud threshold chosen to maximize F1 score.
+- Single-transaction prediction form with training-data median defaults.
+- Batch CSV inference with validation and downloadable predictions.
+- Saved model, scaler, feature order, threshold, and evaluation metrics for reproducible inference.
 
-The dataset contains these columns:
+## Data
 
-- `Time`: time elapsed from the first transaction in the dataset.
-- `V1` to `V28`: anonymized numerical transaction features.
-- `Amount`: transaction amount.
-- `Class`: target label (`0` = legitimate transaction, `1` = fraud).
+The model uses the supplied `creditcard.csv` file. It expects these fields:
 
-The model uses `Time`, `V1`–`V28`, and `Amount` as input features. `Class` is used only during model training and evaluation.
+- `Time` — elapsed time from the dataset's first transaction.
+- `V1`–`V28` — anonymized numerical transaction features.
+- `Amount` — transaction amount.
+- `Class` — target label used only for training and evaluation (`0` = legitimate, `1` = fraud).
 
-## Training workflow in detail
+For batch predictions, provide `Time`, `V1`–`V28`, and `Amount`. A `Class` column may be present but is ignored by the app.
 
-When you run `train_model.py`, it performs the following steps:
+## RAG / LLM workflow
 
-1. Reads `creditcard.csv` from the project folder.
-2. Separates the input columns from the `Class` target column.
-3. Splits the data into training, validation, and test sets. The class distribution is preserved across the splits.
-4. Fits a `StandardScaler` using only the training data, then uses that same scaler on validation and test data.
-5. Uses SMOTE only on the training set to create more fraud examples. This helps address the dataset's severe class imbalance without leaking information into validation or testing.
-6. Builds and trains the ANN. Its output layer uses a sigmoid activation, which returns a fraud probability from 0 to 1.
-7. Uses validation data to select a classification threshold that maximizes F1 score. This is more appropriate than always using `0.50` for highly imbalanced fraud data.
-8. Evaluates the final model using the untouched test set, reporting accuracy, precision, recall, F1 score, and ROC-AUC.
-9. Saves the trained model and preprocessing data in `artifacts/`.
+This project does **not** use Retrieval-Augmented Generation (RAG) or an LLM. It is a conventional supervised machine-learning workflow: numerical features are scaled, passed to a trained ANN, and converted to a fraud decision using the saved probability threshold.
 
-## Saved model artifacts
+## Screenshots
 
-After successful training, the following files are created automatically:
+The Streamlit dashboard has two views:
 
-| File | Purpose |
-| --- | --- |
-| `artifacts/fraud_detector.keras` | The trained TensorFlow/Keras ANN model. |
-| `artifacts/scaler.joblib` | The fitted `StandardScaler`. The app must use this exact scaler before making predictions. |
-| `artifacts/metadata.json` | Feature order, default input values, selected threshold, and evaluation metrics. |
+- **Single transaction** — enter values for `Time`, `V1`–`V28`, and `Amount` to receive a fraud probability and classification.
+- **Batch CSV** — upload a CSV of transactions, inspect the results, and download the enriched file.
 
-Do not delete or rename these files after training; `app.py` needs all of them.
+Run the application using the instructions below to view the dashboard locally. Screenshots can be added here once captured from the running app.
 
-## Setup using Windows Command Prompt
+## Installation
 
-Open **Command Prompt** (`cmd`), then move to the project directory:
+### Prerequisites
 
-```cmd
-cd /d C:\Users\Mohammad\Desktop\Credit_Card_Fraud_Detection
-```
+- Python 3.10 or later
+- The `creditcard.csv` dataset in the project root
 
-### 1. Activate the virtual environment
+### Set up the environment
 
-```cmd
-env\Scripts\activate.bat
-```
+In PowerShell, from the project directory:
 
-After activation, you should see `(env)` at the beginning of the Command Prompt line.
-
-### 2. Install the required packages
-
-```cmd
+```powershell
+python -m venv env
+.\env\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-This installs TensorFlow, Streamlit, pandas, scikit-learn, imbalanced-learn, and the other libraries used by the project.
-
-### 3. Train and save the model
+If PowerShell prevents script activation, use Command Prompt instead:
 
 ```cmd
+env\Scripts\activate.bat
+python -m pip install -r requirements.txt
+```
+
+## How to run
+
+### 1. Train the model
+
+```powershell
 python train_model.py
 ```
 
-Training may take some time because the CSV has many transactions. At the end, the command prints the evaluation metrics and creates the `artifacts` folder.
+Training reads `creditcard.csv` and creates these files in `artifacts/`:
 
-### 4. Start the Streamlit frontend
+| File | Purpose |
+| --- | --- |
+| `fraud_detector.keras` | Trained TensorFlow/Keras ANN. |
+| `scaler.joblib` | Fitted `StandardScaler` used at inference time. |
+| `metadata.json` | Feature order, input defaults, threshold, and evaluation metrics. |
 
-```cmd
+### 2. Start the dashboard
+
+```powershell
 streamlit run app.py
 ```
 
-Command Prompt will show a local URL, usually `http://localhost:8501`. Open that address in a web browser. Keep the Command Prompt window open while using the app. Press `Ctrl+C` in that window to stop it.
+Open the local URL printed in the terminal (normally `http://localhost:8501`). Stop the application with `Ctrl+C`.
 
-## Using the frontend
+### 3. Make predictions
 
-The application has two tabs.
+- Use **Single transaction** to enter one record manually.
+- Use **Batch CSV** to upload a CSV containing the required feature columns.
+- Download the resulting CSV, which adds `Fraud probability` and `Prediction` columns.
 
-### Single transaction
+## Results
 
-1. Open the **Single transaction** tab.
-2. Enter values for `Time`, `V1`–`V28`, and `Amount`.
-3. Click **Analyse transaction**.
-4. The app shows the fraud probability and either **Potential fraud** or **Legitimate**.
+The committed model artifacts report the following metrics on the held-out test set:
 
-The initial field values are medians from the training data. The `V` columns are anonymized dataset features, so use the values from a dataset record when testing the model.
+| Metric | Result |
+| --- | ---: |
+| Accuracy | 99.61% |
+| Precision | 29.11% |
+| Recall | 86.73% |
+| F1 score | 0.436 |
+| ROC-AUC | 0.972 |
+| Decision threshold | 0.95 |
 
-### Batch CSV prediction
+Accuracy should be interpreted carefully because fraud is rare in this dataset. The recall, precision, F1 score, and ROC-AUC provide a more informative view of detector performance. The selected threshold favors a specific validation-set F1 trade-off and should be reviewed before deployment in a real fraud-operation setting.
 
-1. Open the **Batch CSV** tab.
-2. Upload a CSV containing these columns: `Time`, `V1`–`V28`, and `Amount`.
-3. The `Class` column is optional and is ignored if it is present.
-4. Review the generated table.
-5. Click **Download predictions** to save the result CSV.
+## Project structure
 
-The downloaded file includes two additional columns:
-
-- `Fraud probability`: the ANN's probability estimate.
-- `Prediction`: `Potential fraud` when the probability is at or above the saved threshold; otherwise `Legitimate`.
-
-## Retraining the model
-
-Run the following again whenever you replace or update `creditcard.csv`:
-
-```cmd
-python train_model.py
+```text
+.
+├── app.py                 # Streamlit dashboard
+├── train_model.py         # Training and evaluation pipeline
+├── creditcard.csv         # Training dataset
+├── requirements.txt       # Python dependencies
+└── artifacts/             # Saved model, scaler, and metadata
 ```
 
-This overwrites the old model, scaler, and metadata in `artifacts/`. Restart Streamlit after retraining so it loads the new model.
+## Future improvements
 
-## Common issues
-
-| Problem | Solution |
-| --- | --- |
-| `No trained model found` in the app | Run `python train_model.py` before starting Streamlit. |
-| `ModuleNotFoundError` | Activate `env` and run `python -m pip install -r requirements.txt`. |
-| `Dataset not found` | Confirm that `creditcard.csv` is in the same folder as `train_model.py`. |
-| CSV upload error about missing columns | Ensure the uploaded file includes `Time`, every `V1`–`V28` column, and `Amount`. |
-| Port 8501 is already in use | Run `streamlit run app.py --server.port 8502` and open the URL displayed in Command Prompt. |
-
-This project gives clarity regarding model training in ANN
+- Add a time-aware validation strategy to better reflect production data drift.
+- Compare the ANN with calibrated tree-based and anomaly-detection baselines.
+- Tune the decision threshold against an explicit fraud-cost matrix.
+- Add probability calibration and model-explainability tools.
+- Track experiments, model versions, and data quality checks.
+- Add automated tests and a CI workflow.
+- Containerize the application and add authenticated, monitored deployment.
